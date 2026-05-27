@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emergency Rush: Arcade Rescue Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f0ff;
+            --neon-pink: #ff007f;
+            --neon-green: #39ff14;
+            --neon-yellow: #ffe600;
+            --dark-bg: #0a0a14;
+            --card-bg: rgba(20, 20, 35, 0.7);
+            --border-glow: rgba(0, 240, 255, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: #ffffff;
+            font-family: 'Outfit', sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            perspective: 1000px;
+        }
+
+        /* Ambient background glow */
+        .ambient-glow {
+            position: absolute;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(0, 240, 255, 0.08) 0%, rgba(255, 0, 127, 0.04) 50%, transparent 100%);
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 0;
+            pointer-events: none;
+            filter: blur(80px);
+        }
+
+        /* Main Container */
+        .game-wrapper {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: row;
+            gap: 24px;
+            align-items: center;
+            max-width: 1200px;
+            padding: 20px;
+        }
+
+        /* Arcade Cabinet Border */
+        .cabinet {
+            background: linear-gradient(135deg, #121225 0%, #080811 100%);
+            border: 4px solid #1a1a3a;
+            border-radius: 24px;
+            padding: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8),
+                        0 0 30px rgba(0, 240, 255, 0.15);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        .cabinet-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 10px 12px 10px;
+            border-bottom: 2px dashed rgba(0, 240, 255, 0.2);
+            margin-bottom: 12px;
+        }
+
+        .marquee-title {
+            font-family: 'Share Tech Mono', monospace;
+            font-weight: 800;
+            font-size: 24px;
+            letter-spacing: 2px;
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+        }
+
+        .sound-toggle {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Share Tech Mono', monospace;
+            transition: all 0.3s;
+        }
+
+        .sound-toggle:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        /* Canvas Arena */
+        canvas {
+            display: block;
+            border-radius: 12px;
+            background-color: #1a1a24;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Side Info Panel */
+        .side-panel {
+            width: 320px;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel-section {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 16px;
+        }
+
+        .panel-section:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .panel-title {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 16px;
+            color: var(--neon-pink);
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .info-card {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .info-label {
+            font-size: 11px;
+            color: #8888aa;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .info-value {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 18px;
+            font-weight: bold;
+            color: #ffffff;
+        }
+
+        .control-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .key-badge {
+            background: rgba(255, 255, 255, 0.15);
+            border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 11px;
+        }
+
+        /* Retro screen overlay scanlines */
+        .scanlines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                rgba(18, 16, 16, 0) 50%, 
+                rgba(0, 0, 0, 0.25) 50%
+            ), linear-gradient(
+                90deg,
+                rgba(255, 0, 0, 0.06),
+                rgba(0, 255, 0, 0.02),
+                rgba(0, 0, 255, 0.06)
+            );
+            background-size: 100% 4px, 6px 100%;
+            pointer-events: none;
+            border-radius: 12px;
+            z-index: 5;
+        }
+
+        /* Manual Tab */
+        .viva-tips {
+            background: rgba(57, 255, 20, 0.05);
+            border: 1px dashed rgba(57, 255, 20, 0.3);
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 12px;
+            color: #aaeebb;
+            line-height: 1.5;
+        }
+
+        .viva-title {
+            font-weight: bold;
+            color: var(--neon-green);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Screen glow animations */
+        @keyframes pulse {
+            0% { box-shadow: 0 0 15px rgba(0, 240, 255, 0.1); }
+            50% { box-shadow: 0 0 25px rgba(0, 240, 255, 0.25); }
+            100% { box-shadow: 0 0 15px rgba(0, 240, 255, 0.1); }
+        }
+
+        .cabinet {
+            animation: pulse 4s infinite ease-in-out;
+        }
+
+        @media (max-width: 900px) {
+            .game-wrapper {
+                flex-direction: column;
+                overflow-y: auto;
+                height: 100vh;
+                padding: 10px;
+            }
+            .side-panel {
+                width: 100%;
+                max-width: 480px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-glow"></div>
+
+    <div class="game-wrapper">
+        <!-- Arcade Gameplay Screen -->
+        <div class="cabinet">
+            <div class="cabinet-header">
+                <div class="marquee-title">EMERGENCY RUSH</div>
+                <button class="sound-toggle" id="soundToggle">SFX: ON</button>
+            </div>
+            <div style="position: relative;">
+                <canvas id="gameCanvas" width="800" height="600"></canvas>
+                <div class="scanlines"></div>
+            </div>
+        </div>
+
+        <!-- Info / Scoreboard Panel -->
+        <div class="side-panel">
+            <div class="panel-section">
+                <div class="panel-title">City Registry</div>
+                <div class="info-grid">
+                    <div class="info-card">
+                        <div class="info-label">Current High</div>
+                        <div class="info-value" id="highScoreVal">0</div>
+                    </div>
+                    <div class="info-card">
+                        <div class="info-label">All-time Saves</div>
+                        <div class="info-value" id="totalSavesVal">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="panel-title">Keyboard Controls</div>
+                <div class="control-item">
+                    <span>Move Left</span>
+                    <span class="key-badge">A / Left Arrow</span>
+                </div>
+                <div class="control-item">
+                    <span>Move Right</span>
+                    <span class="key-badge">D / Right Arrow</span>
+                </div>
+                <div class="control-item">
+                    <span>Menu / Start / Retry</span>
+                    <span class="key-badge">Spacebar</span>
+                </div>
+                <div class="control-item">
+                    <span>Pause Game</span>
+                    <span class="key-badge">Esc / P</span>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <div class="viva-tips">
+                    <div class="viva-title">
+                        <span>💡</span> College Project Info (Viva)
+                    </div>
+                    This is a modular HTML5 Canvas/JS game implementation that runs in the browser. It features a complete entity component system, collision handling, particle effects, and dynamic weather, structured cleanly in class components.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Web Audio Sound Synthesizer (No external asset dependency)
+        class SoundEngine {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+
+            init() {
+                if (this.ctx) return;
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    this.ctx = new AudioContext();
+                }
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+
+            playPickup() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                
+                // Crisp 8-bit double-note coin sound (e.g., B5 then E6)
+                const playNote = (freq, startTime, duration) => {
+                    const osc1 = this.ctx.createOscillator();
+                    const osc2 = this.ctx.createOscillator(); // detuned square for rich arcade texture
+                    const gain = this.ctx.createGain();
+                    const filter = this.ctx.createBiquadFilter();
+                    
+                    osc1.type = 'triangle';
+                    osc2.type = 'square';
+                    
+                    osc1.frequency.setValueAtTime(freq, startTime);
+                    osc2.frequency.setValueAtTime(freq * 1.006, startTime); // slightly detuned
+                    
+                    gain.gain.setValueAtTime(0, startTime);
+                    gain.gain.linearRampToValueAtTime(0.08, startTime + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+                    
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(2000, startTime);
+                    
+                    osc1.connect(filter);
+                    osc2.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    
+                    osc1.start(startTime);
+                    osc2.start(startTime);
+                    osc1.stop(startTime + duration);
+                    osc2.stop(startTime + duration);
+                };
+                
+                playNote(987.77, now, 0.08); // B5 note
+                playNote(1318.51, now + 0.07, 0.25); // E6 note
+            }
+
+            playSuccess() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                
+                // Triumphant ascending arpeggio (C5 -> E5 -> G5 -> C6 -> E6)
+                const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+                
+                notes.forEach((freq, index) => {
+                    const noteTime = now + index * 0.07;
+                    const duration = 0.35;
+                    
+                    const osc = this.ctx.createOscillator();
+                    const sub = this.ctx.createOscillator(); // sub-bass tone for warmth
+                    const gain = this.ctx.createGain();
+                    const filter = this.ctx.createBiquadFilter();
+                    
+                    osc.type = 'triangle';
+                    sub.type = 'sine';
+                    
+                    osc.frequency.setValueAtTime(freq, noteTime);
+                    sub.frequency.setValueAtTime(freq / 2, noteTime); // sub-octave
+                    
+                    // Add vibrating pitch sweep to final note for arcade flourish
+                    if (index === notes.length - 1) {
+                        const lfo = this.ctx.createOscillator();
+                        const lfoGain = this.ctx.createGain();
+                        lfo.frequency.value = 8; // 8 Hz vibrato
+                        lfoGain.gain.value = 15;
+                        lfo.connect(lfoGain);
+                        lfoGain.connect(osc.frequency);
+                        lfo.start(noteTime);
+                        lfo.stop(noteTime + duration);
+                    }
+                    
+                    gain.gain.setValueAtTime(0, noteTime);
+                    gain.gain.linearRampToValueAtTime(0.08, noteTime + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.001, noteTime + duration);
+                    
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(3000, noteTime);
+                    
+                    osc.connect(filter);
+                    sub.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    
+                    osc.start(noteTime);
+                    sub.start(noteTime);
+                    osc.stop(noteTime + duration);
+                    sub.stop(noteTime + duration);
+                });
+            }
+
+            playCrash() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.ctx) return;
+
+                const now = this.ctx.currentTime;
+                const duration = 0.55;
+
+                // 1. Noise buffer for metal grinding / debris shatter
+                const bufferSize = this.ctx.sampleRate * duration;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const noiseFilter = this.ctx.createBiquadFilter();
+                noiseFilter.type = 'bandpass';
+                noiseFilter.frequency.setValueAtTime(1000, now);
+                noiseFilter.frequency.exponentialRampToValueAtTime(60, now + duration);
+                noiseFilter.Q.setValueAtTime(4, now);
+
+                const noiseGain = this.ctx.createGain();
+                noiseGain.gain.setValueAtTime(0.25, now);
+                noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                noise.connect(noiseFilter);
+                noiseFilter.connect(noiseGain);
+                noiseGain.connect(this.ctx.destination);
+
+                // 2. Heavy dual-oscillator low-frequency crunch impact
+                const osc1 = this.ctx.createOscillator();
+                const osc2 = this.ctx.createOscillator();
+                const synthGain = this.ctx.createGain();
+                const synthFilter = this.ctx.createBiquadFilter();
+
+                osc1.type = 'sawtooth';
+                osc2.type = 'triangle';
+
+                osc1.frequency.setValueAtTime(160, now);
+                osc1.frequency.exponentialRampToValueAtTime(20, now + 0.4);
+
+                osc2.frequency.setValueAtTime(80, now);
+                osc2.frequency.exponentialRampToValueAtTime(10, now + 0.45);
+
+                synthGain.gain.setValueAtTime(0.4, now);
+                synthGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+                synthFilter.type = 'lowpass';
+                synthFilter.frequency.setValueAtTime(300, now);
+                synthFilter.frequency.exponentialRampToValueAtTime(30, now + 0.4);
+
+                osc1.connect(synthFilter);
+                osc2.connect(synthFilter);
+                synthFilter.connect(synthGain);
+                synthGain.connect(this.ctx.destination);
+
+                noise.start(now);
+                noise.stop(now + duration);
+                osc1.start(now);
+                osc1.stop(now + 0.45);
+                osc2.start(now);
+                osc2.stop(now + 0.45);
+            }
+
+            playSirenLoop() {
+                if (!this.enabled) return null;
+                this.init();
+                if (!this.ctx) return null;
+
+                const osc1 = this.ctx.createOscillator();
+                const osc2 = this.ctx.createOscillator(); // detuned secondary oscillator for analog fatness
+                const gain = this.ctx.createGain();
+                const filter = this.ctx.createBiquadFilter();
+
+                osc1.type = 'triangle';
+                osc2.type = 'triangle';
+
+                osc1.frequency.setValueAtTime(650, this.ctx.currentTime);
+                osc2.frequency.setValueAtTime(656, this.ctx.currentTime); // detuned by 6Hz
+
+                // LFO to modulate siren pitch (wail sound)
+                const lfo = this.ctx.createOscillator();
+                const lfoGain = this.ctx.createGain();
+
+                lfo.frequency.value = 2.0; // Smooth 2Hz wailing frequency
+                lfoGain.gain.value = 160; // Pitch sweep amplitude (650 +/- 160 Hz)
+
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc1.frequency);
+                lfoGain.connect(osc2.frequency);
+
+                // Low-pass filter to remove harsh digital harmonics
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1200, this.ctx.currentTime);
+
+                osc1.connect(filter);
+                osc2.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                // Comfortable atmospheric volume level
+                gain.gain.setValueAtTime(0.045, this.ctx.currentTime);
+
+                lfo.start();
+                osc1.start();
+                osc2.start();
+
+                // Return a structure compatible with standard code calls (which call osc.stop())
+                return {
+                    osc: {
+                        stop: () => {
+                            try { osc1.stop(); } catch(e){}
+                            try { osc2.stop(); } catch(e){}
+                        }
+                    },
+                    lfo: lfo,
+                    gain: gain
+                };
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        // Game Configuration & States
+        const SCREEN_WIDTH = 800;
+        const SCREEN_HEIGHT = 600;
+        const FPS = 60;
+        
+        // Colors
+        const RED = '#ff3232';
+        const GREEN = '#32ff64';
+        const BLUE = '#3296ff';
+        const YELLOW = '#ffe600';
+        const GOLD = '#ffb300';
+        const PINK = '#ff007f';
+        const CYAN = '#00f0ff';
+        const GRAY = '#646464';
+        const WHITE = '#fafafa';
+        const BLACK = '#0a0a14';
+
+        // Load Images with local asset file fallback
+        function createImage(path, width, height, colorCode) {
+            const img = new Image();
+            img.src = path;
+            
+            // Create fallback canvas image data URL if image fails to load
+            img.onerror = () => {
+                const fallbackCanvas = document.createElement('canvas');
+                fallbackCanvas.width = width;
+                fallbackCanvas.height = height;
+                const fCtx = fallbackCanvas.getContext('2d');
+                
+                if (colorCode === 'ambulance') {
+                    // Draw red and white ambulance
+                    fCtx.fillStyle = '#ffffff';
+                    fCtx.fillRect(0, 0, width, height);
+                    fCtx.fillStyle = '#ff0000';
+                    fCtx.fillRect(0, height / 2 - 5, width, 10);
+                    fCtx.fillStyle = '#0000ff';
+                    fCtx.fillRect(width / 2 - 5, 2, 10, 8);
+                } else if (colorCode === 'car') {
+                    fCtx.fillStyle = '#3296ff';
+                    fCtx.fillRect(0, 0, width, height);
+                } else if (colorCode === 'car_red') {
+                    fCtx.fillStyle = '#ff3232';
+                    fCtx.fillRect(0, 0, width, height);
+                } else if (colorCode === 'car_blue') {
+                    fCtx.fillStyle = '#3296ff';
+                    fCtx.fillRect(0, 0, width, height);
+                } else if (colorCode === 'truck') {
+                    fCtx.fillStyle = '#7a7a7a';
+                    fCtx.fillRect(0, 0, width, height);
+                    fCtx.fillStyle = '#e69900';
+                    fCtx.fillRect(2, height - 12, width - 4, 10);
+                } else if (colorCode === 'hospital') {
+                    fCtx.fillStyle = '#ffffff';
+                    fCtx.fillRect(0, 0, width, height);
+                    fCtx.fillStyle = '#ff0000';
+                    fCtx.fillRect(width/2 - 4, 4, 8, height-8);
+                    fCtx.fillRect(4, height/2 - 4, width-8, 8);
+                } else if (colorCode === 'patient') {
+                    fCtx.fillStyle = '#32ff64';
+                    fCtx.beginPath();
+                    fCtx.arc(width/2, height/2, width/2 - 2, 0, Math.PI * 2);
+                    fCtx.fill();
+                    fCtx.fillStyle = '#ffffff';
+                    fCtx.fillRect(width/2 - 2, height/2 - 6, 4, 12);
+                    fCtx.fillRect(width/2 - 6, height/2 - 2, 12, 4);
+                } else {
+                    fCtx.fillStyle = '#222222';
+                    fCtx.fillRect(0, 0, width, height);
+                }
+                
+                img.src = fallbackCanvas.toDataURL();
+            };
+            
+            return img;
+        }
+
+        const sprites = {
+            ambulance: createImage('emergency_rush/assets/images/ambulance.png', 40, 80, 'ambulance'),
+            car: createImage('emergency_rush/assets/images/car.png', 40, 70, 'car'),
+            carRed: createImage('emergency_rush/assets/images/car_red.png', 40, 70, 'car_red'),
+            carBlue: createImage('emergency_rush/assets/images/car_blue.png', 40, 70, 'car_blue'),
+            truck: createImage('emergency_rush/assets/images/truck.png', 45, 90, 'truck'),
+            hospital: createImage('emergency_rush/assets/images/hospital.png', 60, 60, 'hospital'),
+            patient: createImage('emergency_rush/assets/images/patient.png', 32, 32, 'patient'),
+            road: createImage('emergency_rush/assets/images/road.png', 800, 600, 'road')
+        };
+
+        // Input Handler
+        const keys = {};
+        window.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            if (e.key === ' ' || e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+                e.preventDefault(); // Stop page scrolling
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        // Entity Classes
+        class Player {
+            constructor() {
+                this.width = 40;
+                this.height = 80;
+                this.reset();
+            }
+
+            reset() {
+                this.x = SCREEN_WIDTH / 2 - this.width / 2;
+                this.y = SCREEN_HEIGHT - 120;
+                this.vx = 0;
+                this.ax = 0.8;
+                this.friction = 0.88;
+                this.health = 100;
+                this.fuel = 100;
+                this.hasPatient = false;
+                this.shieldActive = false;
+                this.shieldTimer = 0;
+                this.boostActive = false;
+                this.boostTimer = 0;
+                this.angle = 0; // Steering visual tilt
+            }
+
+            applyPowerup(type) {
+                if (type === 'SHIELD') {
+                    this.shieldActive = true;
+                    this.shieldTimer = 300; // 5 seconds at 60 FPS
+                } else if (type === 'BOOST') {
+                    this.boostActive = true;
+                    this.boostTimer = 240; // 4 seconds
+                } else if (type === 'FUEL') {
+                    this.fuel = Math.min(100, this.fuel + 40);
+                } else if (type === 'MEDKIT') {
+                    this.health = Math.min(100, this.health + 30);
+                }
+            }
+
+            update() {
+                // Steering physics
+                let steer = 0;
+                if (keys['arrowleft'] || keys['a']) steer -= this.ax;
+                if (keys['arrowright'] || keys['d']) steer += this.ax;
+
+                this.vx += steer;
+                this.vx *= this.friction;
+                this.x += this.vx;
+
+                // Restrict road boundaries (150px borders)
+                if (this.x < 150) {
+                    this.x = 150;
+                    this.vx = 0;
+                }
+                const maxRoadX = SCREEN_WIDTH - 150 - this.width;
+                if (this.x > maxRoadX) {
+                    this.x = maxRoadX;
+                    this.vx = 0;
+                }
+
+                // Tilt angle depending on speed
+                this.angle = this.vx * 0.025;
+
+                // Powerup timers
+                if (this.shieldTimer > 0) {
+                    this.shieldTimer--;
+                    if (this.shieldTimer <= 0) this.shieldActive = false;
+                }
+                if (this.boostTimer > 0) {
+                    this.boostTimer--;
+                    if (this.boostTimer <= 0) this.boostActive = false;
+                }
+
+                // Fuel depletion
+                const baseDepletion = 0.03;
+                this.fuel -= this.boostActive ? baseDepletion * 2.5 : baseDepletion;
+                if (this.fuel < 0) {
+                    this.fuel = 0;
+                    this.health -= 0.15; // Starvation damage if out of fuel
+                }
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
+                ctx.rotate(this.angle);
+
+                // Draw Ambulance
+                ctx.drawImage(sprites.ambulance, -this.width / 2, -this.height / 2, this.width, this.height);
+
+                // Siren Particle glow
+                const time = Date.now();
+                if (Math.floor(time / 100) % 2 === 0) {
+                    ctx.fillStyle = 'rgba(255, 0, 0, 0.4)';
+                    ctx.beginPath();
+                    ctx.arc(-8, -this.height / 2 + 10, 20, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = 'rgba(0, 240, 255, 0.4)';
+                    ctx.beginPath();
+                    ctx.arc(8, -this.height / 2 + 10, 20, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Tail flames if boost is active
+                if (this.boostActive) {
+                    ctx.fillStyle = '#ffaa00';
+                    const flameHeight = 15 + Math.random() * 15;
+                    ctx.beginPath();
+                    ctx.moveTo(-10, this.height / 2);
+                    ctx.lineTo(0, this.height / 2 + flameHeight);
+                    ctx.lineTo(10, this.height / 2);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+
+                ctx.restore();
+
+                // Draw shield bubble
+                if (this.shieldActive) {
+                    ctx.strokeStyle = CYAN;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(this.x + this.width / 2, this.y + this.height / 2, 55, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.fillStyle = 'rgba(0, 240, 255, 0.08)';
+                    ctx.fill();
+                }
+            }
+        }
+
+        class Vehicle {
+            constructor(x, y, speed, type) {
+                this.x = x;
+                this.y = y;
+                this.speed = speed;
+                this.type = type; // 0: sedan, 1: red, 2: blue, 3: truck
+                this.width = type === 3 ? 45 : 40;
+                this.height = type === 3 ? 90 : 70;
+                this.nearMissed = false;
+            }
+
+            update(scrollSpeed) {
+                this.y += (scrollSpeed - this.speed);
+            }
+
+            draw(ctx) {
+                let img = sprites.car;
+                if (this.type === 1) img = sprites.carRed;
+                if (this.type === 2) img = sprites.carBlue;
+                if (this.type === 3) img = sprites.truck;
+
+                ctx.drawImage(img, this.x, this.y, this.width, this.height);
+            }
+        }
+
+        class Patient {
+            constructor() {
+                this.width = 32;
+                this.height = 32;
+                this.reset();
+            }
+
+            reset() {
+                this.x = 160 + Math.random() * (SCREEN_WIDTH - 320 - this.width);
+                this.y = -100;
+            }
+
+            update(scrollSpeed) {
+                this.y += scrollSpeed;
+            }
+
+            draw(ctx) {
+                ctx.drawImage(sprites.patient, this.x, this.y, this.width, this.height);
+                
+                // Pulse halo ring
+                const size = 35 + Math.sin(Date.now() * 0.01) * 8;
+                ctx.strokeStyle = 'rgba(50, 255, 100, 0.4)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(this.x + this.width/2, this.y + this.height/2, size, 0, Math.PI*2);
+                ctx.stroke();
+            }
+        }
+
+        class Hospital {
+            constructor() {
+                this.width = 60;
+                this.height = 60;
+                this.reset();
+            }
+
+            reset() {
+                this.x = 160 + Math.random() * (SCREEN_WIDTH - 320 - this.width);
+                this.y = -120;
+            }
+
+            update(scrollSpeed) {
+                this.y += scrollSpeed;
+            }
+
+            draw(ctx) {
+                ctx.drawImage(sprites.hospital, this.x, this.y, this.width, this.height);
+                
+                // Pulse halo ring
+                const size = 50 + Math.sin(Date.now() * 0.01) * 10;
+                ctx.strokeStyle = 'rgba(50, 150, 255, 0.4)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(this.x + this.width/2, this.y + this.height/2, size, 0, Math.PI*2);
+                ctx.stroke();
+            }
+        }
+
+        class PowerUp {
+            constructor(type, roadSpeed) {
+                this.type = type; // 'SHIELD', 'BOOST', 'FUEL', 'MEDKIT'
+                this.width = 24;
+                this.height = 24;
+                this.x = 160 + Math.random() * (SCREEN_WIDTH - 320 - this.width);
+                this.y = -50;
+            }
+
+            update(scrollSpeed) {
+                this.y += scrollSpeed;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(this.x + this.width/2, this.y + this.height/2, 14, 0, Math.PI * 2);
+                
+                let color = CYAN;
+                let symbol = 'S';
+                if (this.type === 'BOOST') { color = YELLOW; symbol = '⚡'; }
+                if (this.type === 'FUEL') { color = BLUE; symbol = 'F'; }
+                if (this.type === 'MEDKIT') { color = RED; symbol = '+'; }
+
+                ctx.fillStyle = '#101020';
+                ctx.fill();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                ctx.fillStyle = color;
+                ctx.font = '14px "Share Tech Mono"';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(symbol, this.x + this.width/2, this.y + this.height/2);
+                ctx.restore();
+            }
+        }
+
+        // Particle System
+        class Particle {
+            constructor(x, y, color, vx, vy, maxLife, size = 3) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.vx = vx;
+                this.vy = vy;
+                this.life = maxLife;
+                this.maxLife = maxLife;
+                this.size = size;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life--;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = this.life / this.maxLife;
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x, this.y, this.size, this.size);
+                ctx.restore();
+            }
+        }
+
+        class FloatingText {
+            constructor(x, y, text, color, isBig = false) {
+                this.x = x;
+                this.y = y;
+                this.text = text;
+                this.color = color;
+                this.life = 60;
+                this.isBig = isBig;
+            }
+
+            update() {
+                this.y -= 1.2;
+                this.life--;
+            }
+
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = this.life / 60;
+                ctx.fillStyle = this.color;
+                ctx.font = this.isBig ? 'bold 24px Outfit' : '15px "Share Tech Mono"';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.restore();
+            }
+        }
+
+        class GameEngine {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.state = 'SPLASH'; // SPLASH, MENU, INSTRUCTIONS, PLAYING, PAUSED, LEVEL_COMPLETE, GAME_OVER, RESULTS
+                
+                this.score = 0;
+                this.highScore = parseInt(localStorage.getItem('rush_highscore')) || 0;
+                this.lowScore = parseInt(localStorage.getItem('rush_lowscore')) || 0;
+                this.totalSaves = parseInt(localStorage.getItem('rush_totalsaves')) || 0;
+                this.sessionTime = 0;
+                
+                document.getElementById('highScoreVal').innerText = this.highScore;
+                document.getElementById('totalSavesVal').innerText = this.totalSaves;
+
+                this.level = 1;
+                this.rescues = 0;
+                this.timer = 60;
+                
+                this.player = new Player();
+                this.vehicles = [];
+                this.patients = [];
+                this.hospitals = [];
+                this.powerups = [];
+                this.particles = [];
+                this.floatingTexts = [];
+                
+                this.roadY = 0;
+                this.shakeAmount = 0;
+                this.weather = 'CLEAR'; // CLEAR, RAIN, FOG
+                this.sirenSfx = null;
+                
+                // Track stats for scoreboard panel breakdown
+                this.breakdown = {
+                    saves: 0,
+                    fast_deliveries: 0,
+                    near_misses: 0,
+                    crashes: 0
+                };
+
+                this.lastSpawnTime = 0;
+                this.lastPowerupTime = 0;
+                this.stateTimer = 0;
+                
+                // UI buttons for mouse interaction on menu
+                this.buttons = {
+                    start: { x: SCREEN_WIDTH/2, y: 300, w: 320, h: 55, text: 'START EMERGENCY' },
+                    help: { x: SCREEN_WIDTH/2, y: 375, w: 320, h: 55, text: 'INSTRUCTIONS' },
+                    retry: { x: SCREEN_WIDTH/2, y: 490, w: 200, h: 45, text: 'PLAY AGAIN' }
+                };
+
+                this.canvas.addEventListener('click', (e) => this.handleCanvasClick(e));
+                
+                // Audio Toggle Link
+                document.getElementById('soundToggle').onclick = () => {
+                    const status = sound.toggle();
+                    document.getElementById('soundToggle').innerText = `SFX: ${status ? 'ON' : 'OFF'}`;
+                };
+            }
+
+            resetGame(fullReset = true) {
+                if (fullReset) {
+                    this.level = 1;
+                    this.score = 0;
+                    this.breakdown = { saves: 0, fast_deliveries: 0, near_misses: 0, crashes: 0 };
+                    this.sessionTime = 0;
+                }
+                this.rescues = 0;
+                this.timer = 60;
+                this.player.reset();
+                this.vehicles = [];
+                this.patients = [];
+                this.hospitals = [];
+                this.powerups = [];
+                this.particles = [];
+                this.floatingTexts = [];
+                this.weather = this.level === 2 ? 'RAIN' : (this.level === 3 ? 'FOG' : 'CLEAR');
+
+                if (this.sirenSfx) {
+                    try {
+                        this.sirenSfx.osc.stop();
+                        this.sirenSfx.lfo.stop();
+                    } catch(e){}
+                }
+                this.sirenSfx = sound.playSirenLoop();
+            }
+
+            stopAudio() {
+                if (this.sirenSfx) {
+                    try {
+                        this.sirenSfx.osc.stop();
+                        this.sirenSfx.lfo.stop();
+                    } catch(e){}
+                    this.sirenSfx = null;
+                }
+            }
+
+            saveRegistry() {
+                if (this.score > this.highScore) {
+                    this.highScore = this.score;
+                    localStorage.setItem('rush_highscore', this.highScore);
+                    document.getElementById('highScoreVal').innerText = this.highScore;
+                }
+                if (this.score > 0) {
+                    if (this.lowScore === 0 || this.score < this.lowScore) {
+                        this.lowScore = this.score;
+                        localStorage.setItem('rush_lowscore', this.lowScore);
+                    }
+                }
+                this.totalSaves += this.breakdown.saves;
+                localStorage.setItem('rush_totalsaves', this.totalSaves);
+                document.getElementById('totalSavesVal').innerText = this.totalSaves;
+            }
+
+            getTargetCount() {
+                return this.level * 2 + 1; // Level 1 = 3, Level 2 = 5, Level 3 = 7
+            }
+
+            getScrollSpeed() {
+                let speed = 6 + this.level;
+                if (this.player.boostActive) speed *= 1.6;
+                return speed;
+            }
+
+            handleCanvasClick(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                const mx = e.clientX - rect.left;
+                const my = e.clientY - rect.top;
+
+                if (this.state === 'MENU') {
+                    if (this.checkButtonHover(mx, my, this.buttons.start)) {
+                        sound.init();
+                        this.resetGame(true);
+                        this.state = 'PLAYING';
+                    } else if (this.checkButtonHover(mx, my, this.buttons.help)) {
+                        sound.init();
+                        this.state = 'INSTRUCTIONS';
+                    }
+                } else if (this.state === 'INSTRUCTIONS') {
+                    // Clicking anywhere in instruction panel returns
+                    this.state = 'MENU';
+                } else if (this.state === 'GAME_OVER' || this.state === 'RESULTS') {
+                    if (this.checkButtonHover(mx, my, this.buttons.retry)) {
+                        this.resetGame(true);
+                        this.state = 'PLAYING';
+                    }
+                }
+            }
+
+            checkButtonHover(mx, my, button) {
+                return (mx >= button.x - button.w/2 && mx <= button.x + button.w/2 &&
+                        my >= button.y && my <= button.y + button.h);
+            }
+
+            triggerCrash() {
+                this.shakeAmount = 15;
+                sound.playCrash();
+                this.breakdown.crashes++;
+                
+                // Explode red spark particles
+                for (let i = 0; i < 20; i++) {
+                    const vx = (Math.random() - 0.5) * 8;
+                    const vy = (Math.random() - 0.5) * 8;
+                    this.particles.push(new Particle(this.player.x + 20, this.player.y + 10, RED, vx, vy, 40, 4));
+                }
+
+                // Crash text indicators
+                this.floatingTexts.push(new FloatingText(this.player.x + 20, this.player.y, 'CRASH PENALTY!', RED, true));
+                
+                if (!this.player.shieldActive) {
+                    this.player.health -= 25;
+                    this.score = Math.max(0, this.score - 150);
+                } else {
+                    this.floatingTexts.push(new FloatingText(this.player.x + 20, this.player.y - 25, 'SHIELD BLOCKED!', CYAN));
+                }
+            }
+
+            spawnVehicles() {
+                const now = Date.now();
+                const spawnInterval = 1600 - (this.level * 200);
+                if (now - this.lastSpawnTime > spawnInterval) {
+                    // Random lane (3 lanes: Left=250, Middle=375, Right=500)
+                    const lanes = [220, 370, 520];
+                    const lane = lanes[Math.floor(Math.random() * lanes.length)];
+                    
+                    // Prevent immediate stacking
+                    let spaceOk = true;
+                    this.vehicles.forEach(v => {
+                        if (v.x === lane && v.y < 120) spaceOk = false;
+                    });
+
+                    if (spaceOk) {
+                        const type = Math.floor(Math.random() * 4); // Random car model
+                        const vSpeed = 2 + Math.random() * (this.level * 1.5);
+                        this.vehicles.push(new Vehicle(lane, -100, vSpeed, type));
+                        this.lastSpawnTime = now;
+                    }
+                }
+            }
+
+            spawnObjectives() {
+                if (!this.player.hasPatient && this.patients.length === 0) {
+                    const p = new Patient();
+                    this.patients.push(p);
+                }
+                if (this.player.hasPatient && this.hospitals.length === 0) {
+                    const h = new Hospital();
+                    this.hospitals.push(h);
+                }
+            }
+
+            spawnPowerUps() {
+                const now = Date.now();
+                if (now - this.lastPowerupTime > 8000) { // Spawn powerup every 8 seconds
+                    const types = ['SHIELD', 'BOOST', 'FUEL', 'MEDKIT'];
+                    const type = types[Math.floor(Math.random() * types.length)];
+                    this.powerups.push(new PowerUp(type, this.getScrollSpeed()));
+                    this.lastPowerupTime = now;
+                }
+            }
+
+            checkCollisions() {
+                const playerRect = {
+                    x: this.player.x, y: this.player.y,
+                    w: this.player.width, h: this.player.height
+                };
+
+                // 1. Crash with traffic vehicles
+                for (let i = this.vehicles.length - 1; i >= 0; i--) {
+                    const v = this.vehicles[i];
+                    if (this.isColliding(playerRect, { x: v.x, y: v.y, w: v.width, h: v.height })) {
+                        this.triggerCrash();
+                        this.vehicles.splice(i, 1);
+                        continue;
+                    }
+
+                    // Near Miss bonus
+                    if (!v.near_missed && Math.abs(playerRect.x - v.x) < 65 && Math.abs(playerRect.y - v.y) < 90) {
+                        v.near_missed = true;
+                        this.score += 50;
+                        this.breakdown.near_misses++;
+                        this.floatingTexts.push(new FloatingText(this.player.x + 20, this.player.y - 15, '+50 NEAR MISS', PINK));
+                    }
+                }
+
+                // 2. Pick up Patient
+                for (let i = this.patients.length - 1; i >= 0; i--) {
+                    const p = this.patients[i];
+                    if (this.isColliding(playerRect, { x: p.x, y: p.y, w: p.width, h: p.height })) {
+                        this.player.hasPatient = true;
+                        this.timer = Math.min(99, this.timer + 10);
+                        sound.playPickup();
+                        this.floatingTexts.push(new FloatingText(p.x, p.y, 'PATIENT SECURED', GREEN, true));
+                        
+                        // Green particle shower
+                        for (let j = 0; j < 15; j++) {
+                            const vx = (Math.random() - 0.5) * 5;
+                            const vy = (Math.random() - 0.5) * 5;
+                            this.particles.push(new Particle(p.x, p.y, GREEN, vx, vy, 30));
+                        }
+
+                        this.patients.splice(i, 1);
+                    }
+                }
+
+                // 3. Deliver Patient to Hospital
+                for (let i = this.hospitals.length - 1; i >= 0; i--) {
+                    const h = this.hospitals[i];
+                    if (this.isColliding(playerRect, { x: h.x, y: h.y, w: h.width, h: h.height })) {
+                        this.player.hasPatient = false;
+                        this.rescues++;
+                        this.breakdown.saves++;
+                        
+                        let pointsGained = 200;
+                        let fastDelivery = false;
+                        if (this.timer > 30) {
+                            pointsGained += 100;
+                            this.breakdown.fast_deliveries++;
+                            fastDelivery = true;
+                        }
+                        this.score += pointsGained;
+
+                        sound.playSuccess();
+                        this.floatingTexts.push(new FloatingText(h.x, h.y, `DELIVERY SUCCESS! +${pointsGained}`, GOLD, true));
+                        if (fastDelivery) {
+                            this.floatingTexts.push(new FloatingText(h.x, h.y - 25, 'FAST RESPONSE BONUS!', YELLOW));
+                        }
+
+                        // Gold star burst
+                        for (let j = 0; j < 25; j++) {
+                            const vx = (Math.random() - 0.5) * 6;
+                            const vy = (Math.random() - 0.5) * 6;
+                            this.particles.push(new Particle(h.x + 30, h.y + 30, GOLD, vx, vy, 45, 4));
+                        }
+
+                        this.hospitals.splice(i, 1);
+
+                        // Check Level Completion
+                        if (this.rescues >= this.getTargetCount()) {
+                            this.stopAudio();
+                            if (this.level < 3) {
+                                this.state = 'LEVEL_COMPLETE';
+                            } else {
+                                this.saveRegistry();
+                                this.state = 'RESULTS';
+                            }
+                        }
+                    }
+                }
+
+                // 4. Hit Powerup
+                for (let i = this.powerups.length - 1; i >= 0; i--) {
+                    const p = this.powerups[i];
+                    if (this.isColliding(playerRect, { x: p.x, y: p.y, w: p.width, h: p.height })) {
+                        this.player.applyPowerup(p.type);
+                        sound.playPickup();
+                        this.floatingTexts.push(new FloatingText(p.x, p.y, `${p.type} ACTIVE!`, CYAN));
+                        this.powerups.splice(i, 1);
+                    }
+                }
+            }
+
+            isColliding(r1, r2) {
+                return (r1.x < r2.x + r2.w &&
+                        r1.x + r1.w > r2.x &&
+                        r1.y < r2.y + r2.h &&
+                        r1.y + r1.h > r2.y);
+            }
+
+            update() {
+                this.stateTimer++;
+
+                if (this.state === 'SPLASH') {
+                    if (this.stateTimer > 120) {
+                        this.state = 'MENU';
+                        this.stateTimer = 0;
+                    }
+                    return;
+                }
+
+                if (this.state !== 'PLAYING') return;
+
+                // Decrease timer
+                this.timer -= 1/FPS;
+                this.sessionTime += 1/FPS;
+                if (this.timer <= 0 || this.player.health <= 0) {
+                    this.stopAudio();
+                    this.saveRegistry();
+                    this.state = 'GAME_OVER';
+                }
+
+                // Handle screen shake
+                if (this.shakeAmount > 0) {
+                    this.shakeAmount *= 0.9;
+                    if (this.shakeAmount < 0.5) this.shakeAmount = 0;
+                }
+
+                const currentScrollSpeed = this.getScrollSpeed();
+                
+                // Scroll road y
+                this.roadY += currentScrollSpeed;
+                if (this.roadY >= SCREEN_HEIGHT) this.roadY = 0;
+
+                this.player.update();
+
+                // Spawners
+                this.spawnVehicles();
+                this.spawnObjectives();
+                this.spawnPowerUps();
+
+                // Update and sweep vehicles offscreen
+                for (let i = this.vehicles.length - 1; i >= 0; i--) {
+                    this.vehicles[i].update(currentScrollSpeed);
+                    if (this.vehicles[i].y > SCREEN_HEIGHT + 100) this.vehicles.splice(i, 1);
+                }
+
+                // Update objectives
+                for (let i = this.patients.length - 1; i >= 0; i--) {
+                    this.patients[i].update(currentScrollSpeed);
+                    if (this.patients[i].y > SCREEN_HEIGHT + 100) {
+                        this.patients.splice(i, 1);
+                    }
+                }
+                for (let i = this.hospitals.length - 1; i >= 0; i--) {
+                    this.hospitals[i].update(currentScrollSpeed);
+                    if (this.hospitals[i].y > SCREEN_HEIGHT + 100) {
+                        this.hospitals.splice(i, 1);
+                    }
+                }
+
+                // Update powerups
+                for (let i = this.powerups.length - 1; i >= 0; i--) {
+                    this.powerups[i].update(currentScrollSpeed);
+                    if (this.powerups[i].y > SCREEN_HEIGHT + 100) {
+                        this.powerups.splice(i, 1);
+                    }
+                }
+
+                // Update particles
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    this.particles[i].update();
+                    if (this.particles[i].life <= 0) this.particles.splice(i, 1);
+                }
+
+                // Update floating text indicators
+                for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+                    this.floatingTexts[i].update();
+                    if (this.floatingTexts[i].life <= 0) this.floatingTexts.splice(i, 1);
+                }
+
+                this.checkCollisions();
+
+                // Shortcuts: Esc/P to pause
+                if (keys['escape'] || keys['p']) {
+                    this.state = 'PAUSED';
+                    keys['escape'] = false;
+                    keys['p'] = false;
+                }
+            }
+
+            draw() {
+                this.ctx.save();
+                
+                // Screen shake transformation
+                if (this.shakeAmount > 0) {
+                    const dx = (Math.random() - 0.5) * this.shakeAmount;
+                    const dy = (Math.random() - 0.5) * this.shakeAmount;
+                    this.ctx.translate(dx, dy);
+                }
+
+                // 1. Draw Road Background
+                this.ctx.drawImage(sprites.road, 0, this.roadY, SCREEN_WIDTH, SCREEN_HEIGHT);
+                this.ctx.drawImage(sprites.road, 0, this.roadY - SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+                // Re-draw clean asphalt markers if road.png is placeholder
+                this.ctx.fillStyle = '#3a3a4a';
+                this.ctx.fillRect(0, 0, 150, SCREEN_HEIGHT);
+                this.ctx.fillRect(SCREEN_WIDTH - 150, 0, 150, SCREEN_HEIGHT);
+                
+                // Lane dividers
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+                const dashSpacing = 120;
+                const offset = this.roadY % dashSpacing;
+                for (let y = -dashSpacing; y < SCREEN_HEIGHT + dashSpacing; y += dashSpacing) {
+                    this.ctx.fillRect(320, y + offset, 4, 50);
+                    this.ctx.fillRect(480, y + offset, 4, 50);
+                }
+
+                // 2. Draw Entities
+                this.vehicles.forEach(v => v.draw(this.ctx));
+                this.patients.forEach(p => p.draw(this.ctx));
+                this.hospitals.forEach(h => h.draw(this.ctx));
+                this.powerups.forEach(pu => pu.draw(this.ctx));
+                this.player.draw(this.ctx);
+
+                // 3. Particles
+                this.particles.forEach(p => p.draw(this.ctx));
+
+                // 4. Floating indicator labels
+                this.floatingTexts.forEach(t => t.draw(this.ctx));
+
+                // 5. Compass target arrows
+                this.drawTargetArrows();
+
+                // 6. Draw Weather overlays
+                this.drawWeatherEffects();
+
+                this.ctx.restore();
+
+                // 7. Render UI overlays depending on state
+                if (this.state === 'SPLASH') this.drawSplashOverlay();
+                else if (this.state === 'MENU') this.drawMenuOverlay();
+                else if (this.state === 'INSTRUCTIONS') this.drawInstructionsOverlay();
+                else if (this.state === 'PLAYING') this.drawHud();
+                else if (this.state === 'PAUSED') this.drawPauseOverlay();
+                else if (this.state === 'LEVEL_COMPLETE') this.drawLevelCompleteOverlay();
+                else if (this.state === 'GAME_OVER') this.drawGameOverOverlay();
+                else if (this.state === 'RESULTS') this.drawResultsOverlay();
+            }
+
+            drawTargetArrows() {
+                const target = this.player.hasPatient ? this.hospitals[0] : this.patients[0];
+                if (!target) return;
+
+                const center_x = SCREEN_WIDTH / 2;
+                this.ctx.fillStyle = YELLOW;
+                
+                if (target.y < this.player.y) {
+                    // Arrow pointing up
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(center_x, 130);
+                    this.ctx.lineTo(center_x - 12, 145);
+                    this.ctx.lineTo(center_x + 12, 145);
+                    this.ctx.closePath();
+                    this.ctx.fill();
+                } else {
+                    // Arrow pointing down
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(center_x, SCREEN_HEIGHT - 20);
+                    this.ctx.lineTo(center_x - 12, SCREEN_HEIGHT - 35);
+                    this.ctx.lineTo(center_x + 12, SCREEN_HEIGHT - 35);
+                    this.ctx.closePath();
+                    this.ctx.fill();
+                }
+            }
+
+            drawWeatherEffects() {
+                if (this.weather === 'RAIN') {
+                    // Draw rain overlay lines
+                    this.ctx.strokeStyle = 'rgba(174, 219, 255, 0.4)';
+                    this.ctx.lineWidth = 1;
+                    for (let i = 0; i < 40; i++) {
+                        const x = Math.random() * SCREEN_WIDTH;
+                        const y = Math.random() * SCREEN_HEIGHT;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(x, y);
+                        this.ctx.lineTo(x - 5, y + 25);
+                        this.ctx.stroke();
+                    }
+                } else if (this.weather === 'FOG') {
+                    // Vignette circle around player
+                    const grad = this.ctx.createRadialGradient(
+                        this.player.x + 20, this.player.y + 40, 100,
+                        this.player.x + 20, this.player.y + 40, 300
+                    );
+                    grad.addColorStop(0, 'rgba(0,0,10,0)');
+                    grad.addColorStop(1, 'rgba(0,0,10,0.92)');
+                    
+                    this.ctx.fillStyle = grad;
+                    this.ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+                }
+            }
+
+            drawHud() {
+                // Glass panel top HUD
+                this.ctx.fillStyle = 'rgba(10, 10, 25, 0.85)';
+                this.ctx.fillRect(0, 0, SCREEN_WIDTH, 110);
+                this.ctx.strokeStyle = CYAN;
+                this.ctx.lineWidth = 1;
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, 110);
+                this.ctx.lineTo(SCREEN_WIDTH, 110);
+                this.ctx.stroke();
+
+                // 1. Mission Info (Left)
+                this.ctx.fillStyle = 'rgba(255,255,255,0.05)';
+                this.ctx.fillRect(15, 10, 240, 90);
+                this.ctx.strokeStyle = CYAN;
+                this.ctx.strokeRect(15, 10, 240, 90);
+
+                this.ctx.fillStyle = CYAN;
+                this.ctx.font = 'bold 15px Outfit';
+                this.ctx.fillText(`MISSION: LEVEL ${this.level}`, 30, 30);
+                
+                // Progress Bar
+                this.ctx.fillStyle = '#444';
+                this.ctx.fillRect(30, 45, 210, 8);
+                this.ctx.fillStyle = GREEN;
+                const progress = Math.min(1, this.rescues / this.getTargetCount());
+                this.ctx.fillRect(30, 45, 210 * progress, 8);
+
+                this.ctx.fillStyle = '#fff';
+                this.ctx.font = '13px "Share Tech Mono"';
+                this.ctx.fillText(`SAVED: ${this.rescues} / ${this.getTargetCount()}`, 30, 75);
+                this.ctx.fillStyle = this.weather === 'CLEAR' ? CYAN : (this.weather === 'RAIN' ? BLUE : RED);
+                this.ctx.fillText(`WTHR: ${this.weather}`, 160, 75);
+
+                // 2. Status alerts (Center)
+                const alertTxt = this.player.hasPatient ? 'DELIVER PATIENT!' : 'LOCATE PATIENT!';
+                this.ctx.fillStyle = this.player.hasPatient ? YELLOW : GREEN;
+                this.ctx.font = 'bold 22px Outfit';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText(alertTxt, SCREEN_WIDTH/2, 45);
+
+                // Target proximity distance
+                const targetObj = this.player.hasPatient ? this.hospitals[0] : this.patients[0];
+                let distMsg = 'Proximity alert';
+                if (targetObj) {
+                    const dist = Math.floor(Math.sqrt((this.player.x - targetObj.x)**2 + (this.player.y - targetObj.y)**2));
+                    distMsg = `${dist}m to target`;
+                }
+                this.ctx.fillStyle = '#8888aa';
+                this.ctx.font = '13px "Share Tech Mono"';
+                this.ctx.fillText(distMsg, SCREEN_WIDTH/2, 75);
+
+                // 3. Score & Time (Right)
+                this.ctx.textAlign = 'left';
+                this.ctx.fillStyle = 'rgba(255,255,255,0.05)';
+                this.ctx.fillRect(SCREEN_WIDTH - 255, 10, 240, 90);
+                this.ctx.strokeStyle = PINK;
+                this.ctx.strokeRect(SCREEN_WIDTH - 255, 10, 240, 90);
+
+                this.ctx.fillStyle = PINK;
+                this.ctx.font = 'bold 15px Outfit';
+                this.ctx.fillText(`SCORE: ${this.score}`, SCREEN_WIDTH - 240, 30);
+
+                const timeC = this.timer < 12 ? RED : YELLOW;
+                this.ctx.fillStyle = timeC;
+                this.ctx.fillText(`TIME LEFT: ${Math.ceil(this.timer)}s`, SCREEN_WIDTH - 240, 52);
+
+                // Fuel & HP Bar meters
+                this.ctx.fillStyle = '#444';
+                this.ctx.fillRect(SCREEN_WIDTH - 240, 68, 100, 6);
+                this.ctx.fillStyle = RED;
+                this.ctx.fillRect(SCREEN_WIDTH - 240, 68, this.player.health, 6);
+                this.ctx.fillStyle = RED;
+                this.ctx.font = '11px Outfit';
+                this.ctx.fillText('HP', SCREEN_WIDTH - 132, 74);
+
+                this.ctx.fillStyle = '#444';
+                this.ctx.fillRect(SCREEN_WIDTH - 240, 84, 100, 6);
+                this.ctx.fillStyle = BLUE;
+                this.ctx.fillRect(SCREEN_WIDTH - 240, 84, this.player.fuel, 6);
+                this.ctx.fillStyle = BLUE;
+                this.ctx.font = '11px Outfit';
+                this.ctx.fillText('FUEL', SCREEN_WIDTH - 132, 90);
+            }
+
+            drawSplashOverlay() {
+                this.ctx.fillStyle = BLACK;
+                this.ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+                
+                this.ctx.fillStyle = CYAN;
+                this.ctx.font = 'bold 22px Outfit';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText('BOOTING DISPATCH SYSTEMS...', SCREEN_WIDTH/2, SCREEN_HEIGHT/2 - 20);
+
+                // Loading bar
+                this.ctx.fillStyle = '#222';
+                this.ctx.fillRect(SCREEN_WIDTH/2 - 150, SCREEN_HEIGHT/2 + 20, 300, 10);
+                this.ctx.fillStyle = CYAN;
+                const ratio = Math.min(1, this.stateTimer / 120);
+                this.ctx.fillRect(SCREEN_WIDTH/2 - 150, SCREEN_HEIGHT/2 + 20, 300 * ratio, 10);
+            }
+
+            drawMenuOverlay() {
+                this.ctx.fillStyle = 'rgba(10, 10, 20, 0.9)';
+                this.ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+                
+                // Title
+                this.ctx.textAlign = 'center';
+                this.ctx.fillStyle = CYAN;
+                this.ctx.font = 'bold 54px Outfit';
+                this.ctx.fillText('EMERGENCY RUSH', SCREEN_WIDTH/2, 130);
+
+                this.ctx.fillStyle = '#fff';
+                this.ctx.font = '22px Outfit';
+                this.ctx.fillText('ARCADE RESCUE PRO', SCREEN_WIDTH/2, 180);
+
+                this.ctx.fillStyle = PINK;
+                this.ctx.font = 'bold 15px "Share Tech Mono"';
+                this.ctx.fillText(`CITY RECORD HIGH: ${this.highScore} POINTS`, SCREEN_WIDTH/2, 230);
+
+                // Draw menu buttons
+                this.drawButton(this.buttons.start, CYAN);
+                this.drawButton(this.buttons.help, PINK);
+                
+                this.ctx.fillStyle = '#64647a';
+                this.ctx.font = '13px "Share Tech Mono"';
+                this.ctx.fillText('CLICK CORRESPONDING BAR OR PRESS SPACE TO START MISSION', SCREEN_WIDTH/2, SCREEN_HEIGHT - 60);
+
+                // Handle quick space keys to start
+                if (keys[' ']) {
+                    keys[' '] = false;
+                    sound.init();
+                    this.resetGame(true);
+                    this.state = 'PLAYING';
+                }
+            }
+
+            drawInstructionsOverlay() {
+                this.ctx.fillStyle = 'rgba(10, 10, 20, 0.95)';
+                this.ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+                this.ctx.fillStyle = CYAN;
+                this.ctx.font = 'bold 36px Outfit';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText('OPERATOR INSTRUCTIONS', SCREEN_WIDTH/2, 100);
+
+                this.ctx.fillStyle = '#ffffff';
+                this.ctx.font = '16px Outfit';
+                
+                const lines = [
+                    '🚑 STEER using A/D keys or LEFT/RIGHT Arrow Keys.',
+                    '💚 LOCATE the green patients scrolling down the freeway.',
+                    '🏢 DELIVER them to the blue hospital zones immediately.',
+                    '🚗 AVOID the ongoing civilian traffic to maintain vehicle health.',
+                    '⚡ COLLECT powerup battery cells to activate shields or boosts.',
+                    '🏆 PROGRESS through weather levels and secure high scores!'
+                ];
+
+                lines.forEach((l, idx) => {
+                    this.ctx.fillText(l, SCREEN_WIDTH/2, 180 + idx * 45);
+                });
+
+                this.ctx.fillStyle = '#ff007f';
+                this.ctx.font = 'bold 15px "Share Tech Mono"';
+                this.ctx.fillText('CLICK ANYWHERE OR PRESS ESC TO RETURN TO MENU', SCREEN_WIDTH/2, SCREEN_HEIGHT - 100);
+
+                if (keys['escape']) {
+                    keys['escape'] = false;
+                    this.state = 'MENU';
+                }
+            }
+
+            drawPauseOverlay() {
+                this.ctx.fillStyle = 'rgba(10, 10, 20, 0.85)';
+                this.ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+                this.ctx.fillStyle = YELLOW;
+                this.ctx.font = 'bold 42px Outfit';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText('DISPATCH PAUSED', SCREEN_WIDTH/2, 120);
+
+                this.drawScorePanel();
+
+                this.ctx.fillStyle = '#888';
+                this.ctx.font = '15px "Share Tech Mono"';
+                this.ctx.fillText('PRESS ESC / P KEY TO RESUME GAMEPLAY', SCREEN_WIDTH/2, SCREEN_HEIGHT - 60);
+
+                if (keys['escape'] || keys['p']) {
+                    keys['escape'] = false;
+                    keys['p'] = false;
+                    this.resetGame(false); // Quick audio loop reconnect
+                    this.state = 'PLAYING';
+                }
+            }
+
+            drawLevelCompleteOverlay() {
+                this.ctx.fillStyle = 'rgba(10, 10, 25, 0.9)';
+                this.ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+                this.ctx.fillStyle = GREEN;
+                this.ctx.font = 'bold 45px Outfit';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText(`LEVEL ${this.level} COMPLETE!`, SCREEN_WIDTH/2, 150);
+
+                this.ctx.fillStyle = WHITE;
+                this.ctx.font = '20px Outfit';
+                this.ctx.fillText('All patients in this sector saved successfully.', SCREEN_WIDTH/2, 210);
+
+                this.ctx.fillStyle = CYAN;
+                this.ctx.font = '16px "Share Tech Mono"';
+                this.ctx.fillText(`CURRENT ACCUMULATED SCORE: ${this.score}`, SCREEN_WIDTH/2, 270);
+
+                // Sector briefing
+                this.ctx.fillStyle = '#8888aa';
+                this.ctx.font = '14px Outfit';
+                let brief = 'Next Sector: Heavy downpour. Expect reduced traction.';
+                if (this.level === 2) brief = 'Next Sector: High density fog. Expect extremely low visibility.';
+                this.ctx.fillText(brief, SCREEN_WIDTH/2, 330);
+
+                this.ctx.fillStyle = YELLOW;
+                this.ctx.font = 'bold 18px Outfit';
+                this.ctx.fillText('PRESS SPACEBAR TO INITIATE NEXT LEVEL', SCREEN_WIDTH/2, SCREEN_HEIGHT - 120);
+
+                if (keys[' ']) {
+                    keys[' '] = false;
+                    this.level++;
+                    this.resetGame(false);
+                    this.state = 'PLAYING';
+                }
+            }
+
+            drawGameOverOverlay() {
+                this.ctx.fillStyle = 'rgba(25, 5, 5, 0.95)';
+                this.ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+                this.ctx.fillStyle = RED;
+                this.ctx.font = 'bold 44px Outfit';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText('MISSION FAILED', SCREEN_WIDTH/2, 85);
+
+                this.drawScorePanel(130);
+
+                this.buttons.retry.y = 490;
+                this.drawButton(this.buttons.retry, RED);
+
+                this.ctx.fillStyle = '#888';
+                this.ctx.font = '13px "Share Tech Mono"';
+                this.ctx.fillText('PRESS ESCAPE TO RETURN TO MENU', SCREEN_WIDTH/2, 575);
+
+                if (keys['escape']) {
+                    keys['escape'] = false;
+                    this.state = 'MENU';
+                }
+                if (keys[' ']) {
+                    keys[' '] = false;
+                    this.resetGame(true);
+                    this.state = 'PLAYING';
+                }
+            }
+
+            drawResultsOverlay() {
+                this.ctx.fillStyle = 'rgba(10, 20, 10, 0.95)';
+                this.ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+                this.ctx.fillStyle = GOLD;
+                this.ctx.font = 'bold 44px Outfit';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText('CITY RESCUE HERO!', SCREEN_WIDTH/2, 65);
+
+                this.ctx.fillStyle = WHITE;
+                this.ctx.font = '16px Outfit';
+                this.ctx.fillText('You have completed all emergency sectors successfully!', SCREEN_WIDTH/2, 100);
+
+                // Rank calculation
+                let rank = 'C';
+                if (this.score > 4000) rank = 'S';
+                else if (this.score > 2500) rank = 'A';
+                else if (this.score > 1200) rank = 'B';
+
+                this.ctx.fillStyle = YELLOW;
+                this.ctx.font = 'bold 15px Outfit';
+                this.ctx.fillText(`SECTOR RANK: ${rank}`, SCREEN_WIDTH/2, 125);
+
+                this.drawScorePanel(145);
+
+                this.buttons.retry.y = 505;
+                this.drawButton(this.buttons.retry, GOLD);
+
+                this.ctx.fillStyle = '#888';
+                this.ctx.font = '13px "Share Tech Mono"';
+                this.ctx.fillText('PRESS ESCAPE TO RETURN TO MENU', SCREEN_WIDTH/2, 580);
+
+                if (keys['escape']) {
+                    keys['escape'] = false;
+                    this.state = 'MENU';
+                }
+                if (keys[' ']) {
+                    keys[' '] = false;
+                    this.resetGame(true);
+                    this.state = 'PLAYING';
+                }
+            }
+
+            drawButton(btn, color) {
+                this.ctx.save();
+                this.ctx.fillStyle = 'rgba(30, 30, 60, 0.85)';
+                this.ctx.strokeStyle = color;
+                this.ctx.lineWidth = 2;
+                
+                // Draw rounded rect
+                this.ctx.beginPath();
+                this.ctx.roundRect(btn.x - btn.w/2, btn.y, btn.w, btn.h, 8);
+                this.ctx.fill();
+                this.ctx.stroke();
+
+                this.ctx.fillStyle = color;
+                this.ctx.font = 'bold 16px Outfit';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText(btn.text, btn.x, btn.y + btn.h/2 + 5);
+                this.ctx.restore();
+            }
+
+            drawScorePanel(startY = 170) {
+                const rx = SCREEN_WIDTH/2 - 220;
+                const ry = startY;
+                
+                this.ctx.fillStyle = 'rgba(10, 10, 30, 0.85)';
+                this.ctx.strokeStyle = CYAN;
+                this.ctx.lineWidth = 2;
+                this.ctx.beginPath();
+                this.ctx.roundRect(rx, ry, 440, 330, 16);
+                this.ctx.fill();
+                this.ctx.stroke();
+
+                this.ctx.fillStyle = CYAN;
+                this.ctx.font = 'bold 16px Outfit';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText('SECTOR SUMMARY & STATS', SCREEN_WIDTH/2, ry + 25);
+
+                // Stats rows
+                this.ctx.font = '13px "Share Tech Mono"';
+                
+                const stats = [
+                    { label: 'Saves Secured', value: this.breakdown.saves, points: 200, color: GREEN },
+                    { label: 'Fast Response Extras', value: this.breakdown.fast_deliveries, points: 100, color: YELLOW },
+                    { label: 'Tactical Near Misses', value: this.breakdown.near_misses, points: 50, color: PINK },
+                    { label: 'Integrity Crashes', value: this.breakdown.crashes, points: -150, color: RED }
+                ];
+
+                stats.forEach((s, idx) => {
+                    const rowY = ry + 65 + idx * 30;
+                    this.ctx.fillStyle = '#fff';
+                    this.ctx.textAlign = 'left';
+                    this.ctx.fillText(s.label, rx + 30, rowY);
+                    
+                    this.ctx.fillStyle = s.color;
+                    this.ctx.textAlign = 'right';
+                    this.ctx.fillText(`${s.value} x (${s.points})`, rx + 410, rowY);
+                });
+
+                const separatorY = ry + 185;
+                this.ctx.strokeStyle = '#334';
+                this.ctx.beginPath();
+                this.ctx.moveTo(rx + 20, separatorY);
+                this.ctx.lineTo(rx + 420, separatorY);
+                this.ctx.stroke();
+
+                // Draw Session Time, High Score, Low Score
+                this.ctx.fillStyle = '#fff';
+                this.ctx.font = '12px "Share Tech Mono"';
+                this.ctx.textAlign = 'left';
+                this.ctx.fillText(`Session Time: ${Math.floor(this.sessionTime)}s`, rx + 30, separatorY + 25);
+                this.ctx.fillStyle = GOLD;
+                this.ctx.fillText(`High Score: ${this.highScore}`, rx + 30, separatorY + 48);
+                this.ctx.fillStyle = RED;
+                this.ctx.fillText(`Low Score: ${this.lowScore}`, rx + 30, separatorY + 71);
+
+                this.ctx.fillStyle = GOLD;
+                this.ctx.font = 'bold 18px Outfit';
+                this.ctx.textAlign = 'right';
+                this.ctx.fillText(`TOTAL: ${this.score} PTS`, rx + 410, separatorY + 52);
+            }
+
+            loop() {
+                this.update();
+                this.draw();
+                requestAnimationFrame(() => this.loop());
+            }
+        }
+
+        // Start the Web Game once resources load
+        window.addEventListener('load', () => {
+            const engine = new GameEngine();
+            engine.loop();
+        });
+    </script>
+</body>
+</html>
